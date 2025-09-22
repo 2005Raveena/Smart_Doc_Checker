@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Smart Doc Checker </title>
+  <style>
+    body{font-family:sans-serif;background:#0f1724;color:#e6eef6;margin:0;padding:20px}
+    .container{max-width:900px;margin:auto;background:#0b1220;padding:20px;border-radius:12px}
+    .upload,.results,.card{background:#111a2e;padding:14px;border-radius:10px;margin-bottom:14px}
+    .btn{padding:8px 14px;border:none;border-radius:8px;margin:4px;cursor:pointer}
+    .primary{background:#60a5fa;color:#000}
+    .ghost{background:transparent;border:1px solid #333;color:#ccc}
+    .file-card{background:#1a243a;padding:8px;margin:6px 0;border-radius:8px}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #333;padding:8px;font-size:14px}
+    .suggestion{color:#ff6b6b;font-weight:600}
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Smart Doc Checker </h1>
+  <p>Upload 2–3 documents, check contradictions, and get a mock report.</p>
+
+  <div class="upload">
+    <input type="file" id="fileInput" multiple accept=".txt,.pdf,.docx" />
+    <button class="btn primary" id="checkBtn">Check Contradictions</button>
+    <button class="btn ghost" id="clearBtn">Clear</button>
+    <div id="filesList"></div>
+  </div>
+
+  <div class="results" id="resultsArea" style="display:none">
+    <h3>Analysis Results</h3>
+    <div id="resultsTable"></div>
+    <button class="btn ghost" id="downloadBtn">Download Report</button>
+  </div>
+
+  <div class="card">
+    <h3>Usage</h3>
+    Docs checked: <span id="docsChecked">0</span><br>
+    Reports generated: <span id="reportsGen">0</span>
+  </div>
+
+  <div class="card">
+    <h3>External Doc Monitor</h3>
+    <button class="btn ghost" id="watchBtn">Watch external doc</button>
+  </div>
+</div>
+
+<script>
+let files = [];
+let conflicts = [];
+let usage = {docsChecked:0, reportsGenerated:0};
+
+const fileInput=document.getElementById("fileInput");
+const filesList=document.getElementById("filesList");
+const checkBtn=document.getElementById("checkBtn");
+const clearBtn=document.getElementById("clearBtn");
+const resultsArea=document.getElementById("resultsArea");
+const resultsTable=document.getElementById("resultsTable");
+const downloadBtn=document.getElementById("downloadBtn");
+const docsChecked=document.getElementById("docsChecked");
+const reportsGen=document.getElementById("reportsGen");
+const watchBtn=document.getElementById("watchBtn");
+
+function updateUI(){
+  docsChecked.textContent=usage.docsChecked;
+  reportsGen.textContent=usage.reportsGenerated;
+}
+
+fileInput.addEventListener("change",e=>{
+  files=Array.from(e.target.files).slice(0,3);
+  renderFiles();
+});
+
+function renderFiles(){
+  filesList.innerHTML="";
+  files.forEach(f=>{
+    const div=document.createElement("div");
+    div.className="file-card";
+    div.textContent=`${f.name} (${Math.round(f.size/1024)} KB)`;
+    filesList.appendChild(div);
+  });
+}
+
+clearBtn.onclick=()=>{
+  files=[]; conflicts=[]; filesList.innerHTML=""; resultsArea.style.display="none";
+};
+
+checkBtn.onclick=()=>{
+  if(files.length<2){alert("Upload at least 2 files");return;}
+  usage.docsChecked+=files.length;
+  // simulate conflicts
+  conflicts=[
+    {doc1:"Submit before 10 PM",doc2:"Submit by midnight",suggestion:"Clarify exact deadline"},
+    {doc1:"Attendance required: 75%",doc2:"Minimum attendance: 65%",suggestion:"Unify attendance rule"}
+  ];
+  renderResults();
+  updateUI();
+};
+
+function renderResults(){
+  resultsArea.style.display="block";
+  let html="<table><tr><th>Doc A</th><th>Doc B</th><th>Suggestion</th></tr>";
+  conflicts.forEach(c=>{
+    html+=`<tr><td>${c.doc1}</td><td>${c.doc2}</td><td class="suggestion">${c.suggestion}</td></tr>`;
+  });
+  html+="</table>";
+  resultsTable.innerHTML=html;
+}
+
+downloadBtn.onclick=()=>{
+  if(conflicts.length===0)return;
+  const text="Smart Doc Checker Report\n\n"+conflicts.map(c=>`A: ${c.doc1}\nB: ${c.doc2}\nFix: ${c.suggestion}\n`).join("\n");
+  const blob=new Blob([text],{type:"application/pdf"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="report.pdf";a.click();
+  usage.reportsGenerated++;updateUI();
+};
+
+watchBtn.onclick=()=>{
+  const mock=new File(["Notice period: 1 month"],"external_update.txt",{type:"text/plain"});
+  if(files.length<3)files.push(mock);else files[2]=mock;
+  renderFiles();
+  checkBtn.click();
+};
+</script>
+</body>
+</html>
